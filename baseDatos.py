@@ -89,12 +89,12 @@ def adjuntar_hash_a_rar(hash_rar, nombre_archivo):
 def buscar_disco(id_disco):
     """Metodo que busca un disco via ID
     :param (str) id_disco: id del disco
-    :return (str): el disco
+    :return (list): el disco
     """
     conexion = sqlite3.connect('./BD-R_archive.db')
     cursor = conexion.cursor()
     cursor.execute("select * from discos where id=?", (id_disco, ))
-    disco = cursor.fetchone()
+    disco = cursor.fetchall()
     conexion.close()
     return disco
 
@@ -102,12 +102,12 @@ def buscar_archivo(nombre_archivo):
     """
     Metodo que busca un archivo por nombre (con extension)
     :param (str) nombre_archivo: nombre del archivo con extension
-    :return (str): el archivo
+    :return (list): el archivo
     """
     conexion = sqlite3.connect('./BD-R_archive.db')
     cursor = conexion.cursor()
     cursor.execute("select * from archivos where nombre_archivo=?", (nombre_archivo, ))
-    archivo = cursor.fetchone()
+    archivo = cursor.fetchall()
     conexion.close()
     return archivo
 
@@ -115,12 +115,12 @@ def buscar_rar(nombre_archivo):
     """
         Metodo que busca un rar por nombre (con extension)
         :param (str) nombre_archivo: nombre del rar con extension
-        :return (str): el archivo
+        :return (list): el archivo
         """
     conexion = sqlite3.connect('./BD-R_archive.db')
     cursor = conexion.cursor()
     cursor.execute("select * from rars where nombre_archivo=?", (nombre_archivo, ))
-    rar = cursor.fetchone()
+    rar = cursor.fetchall()
     conexion.close()
     return rar
 
