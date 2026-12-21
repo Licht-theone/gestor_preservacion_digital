@@ -130,9 +130,11 @@ class GestorPreservacion(ctk.CTk):
         #Frame central para los botones de mover a buffer y devolver
         frame_centro = ctk.CTkFrame(frame_listas, fg_color="transparent")
         frame_centro.pack(side="left", padx=10)
-        ctk.CTkButton(frame_centro, text="Mover al Buffer >>", command=self.mover_a_buffer).pack(pady=10)
-        ctk.CTkButton(frame_centro, text="<< Devolver", command=self.mover_a_origen).pack(pady=10)
-
+        self.btn_mover_buffer = ctk.CTkButton(frame_centro, text="Mover al Buffer >>", command=self.mover_a_buffer)
+        self.btn_mover_origen = ctk.CTkButton(frame_centro, text="<< Devolver", command=self.mover_a_origen)
+        self.btn_mover_buffer.pack(pady=10)
+        self.btn_mover_origen.pack(pady=10)
+        
         #lista del buffer de grabacion colocada en el otro frame
         frame_der = ctk.CTkFrame(frame_listas)
         frame_der.pack(side="left", padx=5, fill="both", expand=True)
@@ -223,9 +225,9 @@ class GestorPreservacion(ctk.CTk):
         try:
             exito = backend.mover_archivos(ruta_origen, ruta_destino)
             if exito:
-                self.after(0, self.actualizar_listas())
+                self.after(0, self.actualizar_listas)
         finally:
-            self.after(0, self._habilitar_botones_movimiento())
+            self.after(0, self._habilitar_botones_movimiento)
 
     def _habilitar_botones_movimiento(self):
         self.btn_mover_buffer.configure(state="normal")
