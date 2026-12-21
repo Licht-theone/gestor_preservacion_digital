@@ -79,7 +79,7 @@ def mover_archivos(origen, destino):
         shutil.move(origen, destino)
         return True
     except Exception as e:
-        print("Error al mover: {e}")
+        print(f"Error al mover: {e}")
         return False
 
 def lanzar_img_burn():

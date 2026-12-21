@@ -123,7 +123,8 @@ class GestorPreservacion(ctk.CTk):
         frame_izq.pack(side="left", fill="both", expand=True, padx=5)
         ctk.CTkLabel(frame_izq, text="Archivos de origen").pack()
         self.lista_origen = tk.Listbox(frame_izq, bg="#2b2b2b", fg="white",
-                                       selectbackground="#1f538d", highlightthickness=0)
+                                       selectbackground="#1f538d", highlightthickness=0,
+                                       exportselection=False)
         self.lista_origen.pack(fill="both", expand=True, padx=5, pady=5)
 
         #Frame central para los botones de mover a buffer y devolver
@@ -137,7 +138,8 @@ class GestorPreservacion(ctk.CTk):
         frame_der.pack(side="left", padx=5, fill="both", expand=True)
         ctk.CTkLabel(frame_der, text="Archivos del buffer").pack()
         self.lista_buffer = tk.Listbox(frame_der, bg="#2b2b2b", fg="white",
-                                       selectbackground="#1f538d", highlightthickness=0)
+                                       selectbackground="#1f538d", highlightthickness=0,
+                                       exportselection=False)
         self.lista_buffer.pack(fill="both", expand=True, padx=5, pady=5)
 
         #boton que lanza el ejecutable de imgburn de existir
@@ -190,10 +192,16 @@ class GestorPreservacion(ctk.CTk):
             ruta_origen_base (string): Ruta base a la carpeta de origen
             ruta_destino_base (string): Ruta base a la carpeta de destino
         """
-
+        #confirmar que hay rutas seleccionadas
+        if not ruta_origen_base or not ruta_destino_base:
+            return
         #ver que elemento esta seleccionado, sino retornar
         seleccion = lista_origen.curselection()
         if not seleccion: return
+
+        #evitar lanzamientos concurrentes sobre el mismo elemento
+        self.btn_mover_buffer.configure(state="disabled")
+        self.btn_mover_origen.configure(state="disabled")
 
         #leer el nombre del archivo y generar la ruta de origen y destino
         nombre_item = lista_origen.get(seleccion[0])
@@ -201,7 +209,7 @@ class GestorPreservacion(ctk.CTk):
         ruta_destino = os.path.join(ruta_destino_base, nombre_item)
 
         #llamar a la función que mueve el archivo o directorio en un hilo separado
-        hilo = threading.Thread(target=self.mover_hilo, args=(self, ruta_origen, ruta_destino))
+        hilo = threading.Thread(target=self.mover_hilo, args=(ruta_origen, ruta_destino))
         hilo.start()
 
     def mover_hilo(self, ruta_origen, ruta_destino):
@@ -212,9 +220,16 @@ class GestorPreservacion(ctk.CTk):
             ruta_origen (string): Ruta origen
             ruta_destino (string): Ruta destino
         """
-        exito = backend.mover_archivos(ruta_origen, ruta_destino)
-        if exito:
-            self.actualizar_listas()
+        try:
+            exito = backend.mover_archivos(ruta_origen, ruta_destino)
+            if exito:
+                self.after(0, self.actualizar_listas())
+        finally:
+            self.after(0, self._habilitar_botones_movimiento())
+
+    def _habilitar_botones_movimiento(self):
+        self.btn_mover_buffer.configure(state="normal")
+        self.btn_mover_origen.configure(state="normal")
 
     def mover_a_buffer(self):
         """Metodo auxiliar para el boton mover a buffer que llama al metodo real"""
@@ -433,6 +448,12 @@ class GestorPreservacion(ctk.CTk):
         hilo = threading.Thread(target=self.hilo_hash_rars, args=(ruta, id_disco))
         hilo.start()
 
+    def _actualizar_estado_bd(self, texto, color):
+        self.label_estado_bd.configure(text=texto, text_color=color)
+
+    def _habilitar_botones_bd(self):
+        self.btn_archivos.configure(state="normal")
+        self.btn_rars.configure(state="normal")
 
     def hilo_hash_rars(self, ruta, id_disco):
         """Metodo auxiliar para usar un hilo para generar los hashes e ir insertando a la bbdd
@@ -454,13 +475,13 @@ class GestorPreservacion(ctk.CTk):
 
                     baseDatos.adjuntar_hash_a_rar(hash_calculado, archivo)
                     rars_procesados += 1
-                    self.label_estado_bd.configure(text=f"¡Éxito! {rars_procesados} RARs registrados.",
-                                                   text_color="green")
+                    msg = f"¡Éxito! {rars_procesados} RARs registrados."
+                    self.after(0, self._actualizar_estado_bd, msg, "green")
         except Exception as e:
-            self.label_estado_bd.configure(text=f"Error BBDD: {e}", text_color="red")
+            msg_error = f"Error BBDD: {e}"
+            self.after(0, self._actualizar_estado_bd, msg_error, "red")
         finally:
-            self.btn_archivos.configure(state="normal")
-            self.btn_rars.configure(state="normal")
+            self.after(0, self._habilitar_botones_bd)
 
     def seleccionar_buffer(self):
         """Metodo auxiliar que lanza el dialogo para explorar carpetas para el buffer en la pestaña grabar"""
@@ -501,6 +522,12 @@ class GestorPreservacion(ctk.CTk):
         hilo = threading.Thread(target=self.hilo_comprimir, args=(origen, destino))
         hilo.start()
 
+    def _actualizar_estado_rar(self, texto, color):
+        self.label_estado_rar.configure(text=texto, text_color=color)
+
+    def _habilitar_boton_comprimir(self):
+        self.btn_comprimir.configure(state="normal")
+
     def hilo_comprimir(self, origen, destino):
         """Metodo auxiliar que comprime el rar en un hilo separado sin bloquear la interfaz
 
@@ -510,12 +537,12 @@ class GestorPreservacion(ctk.CTk):
         """
         try:
             backend.generar_rar(origen, destino)
-            self.label_estado_rar.configure(text="Compresion finalizada.")
+            self.after(0, self._actualizar_estado_rar, "Compresión finalizada.", "green")
         except Exception as e:
-            self.label_estado_rar.configure(text=f"Error: {e}", text_color="red")
+            msg_error = f"Error: {e}"
+            self.after(0, self._actualizar_estado_rar, msg_error, "red")
         finally:
-            self.btn_comprimir.configure(state="normal")
-
+            self.after(0, self._habilitar_boton_comprimir)
 
 if __name__ == '__main__':
     baseDatos.inicializar()
